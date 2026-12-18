@@ -1,0 +1,8 @@
+{
+  "appId": "com.mergifystudios.planforge",
+  "appName": "PlanForge",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

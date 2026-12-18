@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>PlanForge — Emergency Plan Card Maker</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#151b24; --surface2:#1e2733;
+  --line:#2b3646; --ink:#eef2f6; --ink2:#ccd6e0; --muted:#8d99a8;
+  --accent:#e2574c; --accent2:#b03a30; --good:#43c465; --bad:#e2483d;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.45;}
+button{font-family:inherit;}
+.appbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:linear-gradient(180deg,#161d27,#0d1117);
+  border-bottom:1px solid var(--line);}
+.appbar .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.3px;}
+.appbar .sp{flex:1;}
+.appbar .count{color:var(--muted);font-size:13px;}
+.view{display:none;padding:16px 16px 110px;}
+.view.on{display:block;}
+h2.vt{font-size:20px;margin:2px 0 4px;}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--surface2);color:var(--ink);border:1px solid var(--line);
+  border-radius:11px;padding:11px 15px;font-size:14.5px;font-weight:600;cursor:pointer;}
+.btn:active{transform:scale(.98);}
+.btn.primary{background:linear-gradient(180deg,#f08075,#cf4a3e);border-color:#8f2f26;color:#2b0a07;}
+.btn.danger{background:#2a1618;border-color:#5c262b;color:#ff9d97;}
+.btn.block{width:100%;}
+.btn.sm{padding:8px 11px;font-size:13.5px;border-radius:9px;}
+.btn:disabled{opacity:.45;pointer-events:none;}
+.backbtn{display:inline-flex;align-items:center;gap:2px;background:none;border:none;color:#f08075;
+  font-size:15.5px;font-weight:700;padding:6px 4px;margin:0 0 8px -4px;cursor:pointer;}
+.fab{position:fixed;left:16px;right:16px;bottom:18px;z-index:40;display:flex;gap:10px;}
+.fab .btn{flex:1;padding:15px;font-size:16px;border-radius:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;}
+.thumb{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;}
+.thumb canvas{width:100%;height:auto;display:block;border-radius:4px;background:#fff;}
+.thumb .nm{font-weight:700;font-size:14.5px;margin:8px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.thumb .rl{color:var(--muted);font-size:12px;margin:1px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;color:var(--muted);}
+.sheetwrap{width:100%;margin:4px auto;}
+.sheetwrap canvas{width:100%;height:auto;display:block;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.45);background:#fff;}
+.field{margin:0 0 13px;}
+.field label{display:block;font-size:12.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;margin:0 0 6px;}
+.field input[type=text],.field input[type=tel],.field textarea{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  color:var(--ink);padding:11px 12px;font-size:15.5px;font-family:inherit;}
+.field textarea{resize:vertical;min-height:58px;}
+.field input:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent;}
+.secttl{font-size:13px;font-weight:800;letter-spacing:.8px;color:var(--ink2);text-transform:uppercase;margin:20px 0 9px;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1.5px solid var(--line);
+  color:var(--ink2);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer;}
+.chip.sel{border-color:var(--accent);color:var(--ink);background:var(--surface2);}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.actions .btn{padding:13px 8px;}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink2);font-size:13.5px;}
+.rowcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;}
+.rowcard .field{margin:0 0 9px;}
+.rowcard .field:last-child{margin:0;}
+.rowhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;}
+.rowhead b{font-size:14px;}
+.rowhead .rm{background:none;border:none;color:#ff9d97;font-size:13px;font-weight:700;cursor:pointer;padding:4px;}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);z-index:60;
+  background:#16222e;color:var(--ink);border:1px solid var(--line);border-radius:999px;
+  padding:10px 18px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="24" rx="4" fill="none" stroke="#e2574c" stroke-width="3"/><path d="M24 16v12M18 22h12" stroke="#e2574c" stroke-width="3.4" stroke-linecap="round"/><path d="M13 40h22" stroke="#e2574c" stroke-width="3" stroke-linecap="round"/></svg>
+    PlanForge
+  </div>
+  <div class="sp"></div>
+  <div class="count" id="hdrCount"></div>
+</div>
+
+<!-- ============ COLLECTION ============ -->
+<section class="view" id="view-collection">
+  <h2 class="vt">My Emergency Plans</h2>
+  <p class="sub">A wallet card for every member of the household, and the whole plan on one fridge sheet. Built here, kept here — this app has no network access at all.</p>
+  <div class="grid" id="collGrid"></div>
+  <div class="empty" id="collEmpty" style="display:none">
+    No plans yet.<br>Tap <b>New Plan</b> and get your household's plan out of your head and onto paper.
+  </div>
+  <div class="fab">
+    <button class="btn primary" id="btnNew">+ New Plan</button>
+  </div>
+</section>
+
+<!-- ============ PLAN VIEW ============ -->
+<section class="view" id="view-plan">
+  <button class="backbtn" data-back>‹ Plans</button>
+  <div class="sheetwrap"><canvas id="fridgeCv" width="1275" height="1650"></canvas></div>
+  <h2 class="vt" id="planName" style="text-align:center;margin-top:12px"></h2>
+  <p class="sub" id="planMeta" style="text-align:center"></p>
+  <div class="secttl">Wallet cards — one per member</div>
+  <div class="chips" id="memberChips"></div>
+  <div class="sheetwrap" style="margin-top:12px"><canvas id="cardCv" width="1013" height="638"></canvas></div>
+  <div style="display:flex;gap:10px;margin-top:10px">
+    <button class="btn sm" id="btnCardSide" style="flex:1">See Card Back</button>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="btnEdit">Edit Plan</button>
+    <button class="btn" id="btnShare">Share Fridge Sheet</button>
+    <button class="btn" id="btnFridgePdf">Fridge Sheet PDF</button>
+    <button class="btn" id="btnCardPdf">Wallet Card Set PDF</button>
+    <button class="btn" id="btnCardPng">Save Card PNG</button>
+    <button class="btn" id="btnFridgePng">Save Fridge PNG</button>
+    <button class="btn" id="btnDup">Duplicate</button>
+    <button class="btn danger" id="btnDel">Delete</button>
+  </div>
+  <div class="note">Print the fridge sheet and put it where everyone can find it. Print the card set (real wallet size, 3.375 × 2.125 in), cut the cards apart, and give one to every member — wallet, backpack, glove box. In an emergency nobody should have to remember anything: the card remembers.</div>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<section class="view" id="view-editor">
+  <button class="backbtn" data-back id="edBack">‹ Plans</button>
+  <h2 class="vt">Plan Details</h2>
+  <p class="sub">Everything here stays on this device. There is no account and no sync — by design.</p>
+  <div class="field"><label>Plan name</label><input type="text" id="fPlanName" maxlength="60" placeholder="e.g. The Maple Street Plan"></div>
+
+  <div class="secttl">Household members</div>
+  <div id="memberRows"></div>
+  <button class="btn sm" id="btnAddMember">+ Add Member</button>
+
+  <div class="secttl">Emergency contacts</div>
+  <div id="contactRows"></div>
+  <button class="btn sm" id="btnAddContact">+ Add Contact</button>
+
+  <div class="secttl">Out-of-area contact</div>
+  <p class="sub" style="margin:0 0 10px">The person outside your area everyone checks in with when local lines are jammed.</p>
+  <div class="field"><label>Name</label><input type="text" id="fOoaName" maxlength="60"></div>
+  <div class="field"><label>Phone</label><input type="tel" id="fOoaPhone" maxlength="24"></div>
+
+  <div class="secttl">Meeting places</div>
+  <div class="field"><label>Near home</label><input type="text" id="fMeetNear" maxlength="120" placeholder="e.g. The mailbox at the end of the street"></div>
+  <div class="field"><label>Away from the neighborhood</label><input type="text" id="fMeetAway" maxlength="120" placeholder="e.g. Community center parking lot"></div>
+
+  <div class="secttl">Pets &amp; household notes</div>
+  <div class="field"><label>Pets</label><input type="text" id="fPets" maxlength="120" placeholder="e.g. Biscuit (dog) — leash by the front door"></div>
+  <div class="field"><label>Household notes</label><textarea id="fNotes" maxlength="400" placeholder="Utility shutoffs, school pickup rules, anything the plan should carry"></textarea></div>
+
+  <div class="fab">
+    <button class="btn primary" id="btnSave">Save Plan</button>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+</body>
+</html>
+
+<script>
+"use strict";
+/* ================= PlanForge v1.0 =================
+   Family emergency plan cards + fridge sheet. PRIVACY BY CONSTRUCTION:
+   this app holds a family's emergency details, so it requests ZERO
+   permissions and contains no network code at all. Data lives in
+   on-device storage; the only way anything leaves is an export the
+   user explicitly taps. */
+
+const LS_D = "planforge_plans_v1", LS_SEED = "planforge_seeded_v1";
+const CARD_W_IN = 3.375, CARD_H_IN = 2.125;
+const RED = "#b03a30", DARK = "#1c2733", GREY = "#5a6a78", PAPER = "#ffffff";
+let uidC = Date.now();
+function uid(){ return "p" + (++uidC).toString(36) + Math.floor(Math.random()*9999).toString(36); }
+function blankMember(){ return { name:"", phone:"", medical:"" }; }
+function blankContact(){ return { name:"", phone:"", relation:"" }; }
+function blankPlan(){
+  return { id:uid(), name:"", members:[blankMember()], contacts:[blankContact()],
+           ooaName:"", ooaPhone:"", meetNear:"", meetAway:"", pets:"", notes:"" };
+}
+function loadPlans(){
+  try { const a = JSON.parse(localStorage.getItem(LS_D) || "[]"); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function savePlans(a){
+  try { localStorage.setItem(LS_D, JSON.stringify(a)); return true; }
+  catch(e){ toast("Storage is full — delete a plan to make room."); return false; }
+}
+function seedIfNeeded(){
+  if (localStorage.getItem(LS_SEED)) return;
+  const p = blankPlan();
+  p.name = "The Maple Street Plan";
+  p.members = [
+    { name:"Adaeze Okafor", phone:"555-0142", medical:"Asthma — inhaler in her purse." },
+    { name:"Marcus Hale", phone:"555-0143", medical:"" },
+    { name:"June Okafor-Hale", phone:"555-0144", medical:"Peanut allergy — EpiPen in her backpack." }
+  ];
+  p.contacts = [
+    { name:"Rosa Delgado", phone:"555-0117", relation:"Neighbor" },
+    { name:"Tom Becker", phone:"555-0119", relation:"Uncle" }
+  ];
+  p.ooaName = "Priya Nair"; p.ooaPhone = "555-0130";
+  p.meetNear = "The mailbox at the end of Maple Street";
+  p.meetAway = "Community center parking lot, Route 9";
+  p.pets = "Biscuit (dog) and Miso (cat) — leashes by the front door";
+  p.notes = "Water shutoff: basement, by the stairs. Breaker panel: laundry room. June's school pickup list is on the fridge sheet copy at Rosa's house.";
+  savePlans([p]);
+  localStorage.setItem(LS_SEED, "1");
+}
+
+/* ---------- canvas helpers ---------- */
+function freshCanvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function wrapText(ctx, text, maxW){
+  const out = [];
+  String(text || "").split("\n").forEach(para => {
+    const words = para.split(/\s+/).filter(Boolean);
+    let cur = "";
+    const pushWord = w => {
+      /* a single word longer than the line is broken by characters —
+         a long drug name or URL must never run off the card */
+      while (ctx.measureText(w).width > maxW && w.length > 1){
+        let cut = w.length;
+        while (cut > 1 && ctx.measureText(w.slice(0, cut)).width > maxW) cut--;
+        out.push(w.slice(0, cut));
+        w = w.slice(cut);
+      }
+      return w;
+    };
+    for (let w of words){
+      const t = cur ? cur + " " + w : w;
+      if (ctx.measureText(t).width > maxW && cur){ out.push(cur); cur = pushWord(w); }
+      else if (ctx.measureText(t).width > maxW){ cur = pushWord(w); }
+      else cur = t;
+    }
+    out.push(cur);
+  });
+  return out;
+}
+function fitFont(ctx, text, base, maxW, weight, family){
+  let s = base;
+  ctx.font = weight + " " + s + "px " + family;
+  while (s > 9 && ctx.measureText(text).width > maxW){ s -= 2; ctx.font = weight + " " + s + "px " + family; }
+  return s;
+}
+/* Fit a text block into a box: wrap at base size, shrink until it fits.
+   Returns true if content had to be ellipsized (overflow). */
+function fitBlock(ctx, text, x, y, w, h, base, min, lhMul, weight, family, color){
+  let size = base, lines = [];
+  for (;;){
+    ctx.font = weight + " " + size + "px " + family;
+    lines = wrapText(ctx, text, w);
+    if (lines.length * size * lhMul <= h || size <= min) break;
+    size = Math.max(min, size - 2);
+  }
+  ctx.font = weight + " " + size + "px " + family;
+  ctx.fillStyle = color;
+  const lh = size * lhMul;
+  const maxLines = Math.max(1, Math.floor(h / lh));
+  let overflow = false;
+  if (lines.length > maxLines){
+    overflow = true;
+    lines = lines.slice(0, maxLines);
+    let last = lines[lines.length - 1];
+    while (last.length && ctx.measureText(last + "…").width > w) last = last.slice(0, -1);
+    lines[lines.length - 1] = last + "…";
+  }
+  lines.forEach((ln, i) => ctx.fillText(ln, x, y + size + i * lh));
+  return overflow;
+}
+function label(ctx, text, x, y, size, color){
+  ctx.font = "800 " + size + "px Arial, sans-serif";
+  ctx.fillStyle = color || RED;
+  ctx.fillText(text.toUpperCase(), x, y);
+}
+
+/* ---------- wallet card renderer (300 dpi class) ---------- */
+function drawCard(plan, member, side){
+  const ppi = 300;
+  const cv = freshCanvas(Math.round(CARD_W_IN * ppi), Math.round(CARD_H_IN * ppi));
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, M = 46;
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#c8cfd6"; ctx.lineWidth = 3; ctx.strokeRect(2, 2, W - 4, H - 4);
+  let overflow = false;
+  if (side === "front"){
+    ctx.fillStyle = RED; ctx.fillRect(0, 0, W, 118);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+    ctx.font = "800 30px Arial, sans-serif";
+    ctx.fillText("EMERGENCY PLAN", M, 48);
+    ctx.font = "700 40px Arial, sans-serif";
+    const pn = fitFont(ctx, plan.name || "Our Emergency Plan", 40, W - M * 2 - 90, "700", "Arial, sans-serif");
+    ctx.font = "700 " + pn + "px Arial, sans-serif";
+    ctx.fillText(plan.name || "Our Emergency Plan", M, 96);
+    ctx.font = "800 64px Arial, sans-serif";
+    ctx.fillStyle = "#fff";
+    ctx.fillText("+", W - 92, 84);
+    let y = 186;
+    ctx.fillStyle = DARK;
+    const mn = fitFont(ctx, member.name || "Household Member", 58, W - M * 2, "800", "Arial, sans-serif");
+    ctx.font = "800 " + mn + "px Arial, sans-serif";
+    ctx.fillText(member.name || "Household Member", M, y);
+    y += 50;
+    ctx.font = "600 34px Arial, sans-serif"; ctx.fillStyle = GREY;
+    ctx.fillText(member.phone ? "My phone: " + member.phone : " ", M, y);
+    y += 64;
+    label(ctx, "Out-of-area check-in", M, y, 27); y += 38;
+    ctx.fillStyle = DARK; ctx.font = "700 36px Arial, sans-serif";
+    const oo = (plan.ooaName || "—") + (plan.ooaPhone ? "  ·  " + plan.ooaPhone : "");
+    const of = fitFont(ctx, oo, 36, W - M * 2, "700", "Arial, sans-serif");
+    ctx.font = "700 " + of + "px Arial, sans-serif";
+    ctx.fillText(oo, M, y);
+    y += 62;
+    label(ctx, "Meeting places", M, y, 27); y += 6;
+    const meet = "Near home: " + (plan.meetNear || "—") + "\nAway: " + (plan.meetAway || "—");
+    overflow = fitBlock(ctx, meet, M, y, W - M * 2, H - y - 24, 32, 20, 1.27, "600", "Arial, sans-serif", DARK) || overflow;
+  } else {
+    ctx.fillStyle = DARK; ctx.fillRect(0, 0, W, 92);
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 32px Arial, sans-serif";
+    const hn = fitFont(ctx, (member.name || "Member") + " — contacts & medical", 32, W - M * 2, "800", "Arial, sans-serif");
+    ctx.font = "800 " + hn + "px Arial, sans-serif";
+    ctx.fillText((member.name || "Member") + " — contacts & medical", M, 58);
+    let y = 136;
+    label(ctx, "Emergency contacts", M, y, 26);
+    /* one line per contact, sized to fit: the name ellipsizes before the
+       phone number ever does — the number is the part you dial */
+    const shown = plan.contacts.filter(c => c.name || c.phone).slice(0, 5);
+    const extra = plan.contacts.filter(c => c.name || c.phone).length - shown.length;
+    const rows = shown.map(c => ({ name: c.name || "—", phone: c.phone || "" }));
+    if (extra > 0) rows.push({ name: "+ " + extra + " more on the fridge sheet", phone: "" });
+    if (!rows.length) rows.push({ name: "—", phone: "" });
+    let csize = 30;
+    const clh = () => csize * 1.32;
+    while (csize > 20 && rows.length * clh() > 218) csize -= 2;
+    ctx.fillStyle = DARK;
+    rows.forEach((r, i) => {
+      const by = y + 8 + csize + i * clh();
+      ctx.font = "700 " + csize + "px Arial, sans-serif";
+      const tail = r.phone ? " — " + r.phone : "";
+      const tailW = ctx.measureText(tail).width;
+      let nm = r.name;
+      ctx.font = "600 " + csize + "px Arial, sans-serif";
+      while (nm.length && ctx.measureText(nm).width > W - M * 2 - tailW) nm = nm.slice(0, -1);
+      if (nm !== r.name) nm = nm.slice(0, -1) + "…";
+      ctx.fillText(nm, M, by);
+      if (tail){ ctx.font = "700 " + csize + "px Arial, sans-serif"; ctx.fillText(tail, M + ctx.measureText(nm).width, by); }
+    });
+    y = 394;
+    label(ctx, "Medical notes", M, y, 26); y += 6;
+    overflow = fitBlock(ctx, member.medical || "None noted.", M, y, W - M * 2, 104, 29, 20, 1.3, "400", "Arial, sans-serif", DARK) || overflow;
+    y = 540;
+    label(ctx, "Pets", M, y, 26); y += 6;
+    overflow = fitBlock(ctx, plan.pets || "None.", M, y, W - M * 2, H - y - 24, 29, 20, 1.3, "400", "Arial, sans-serif", DARK) || overflow;
+  }
+  ctx.textAlign = "left";
+  return { cv, overflow };
+}
+
+/* ---------- fridge sheet renderer (letter portrait) ---------- */
+function drawFridge(plan, ppi){
+  ppi = ppi || 300;
+  const cv = freshCanvas(Math.round(8.5 * ppi), Math.round(11 * ppi));
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, M = 0.6 * ppi;
+  const u = ppi / 300; /* unit scale from the 300dpi design grid */
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  let overflow = false;
+  ctx.fillStyle = RED; ctx.fillRect(0, 0, W, 1.15 * ppi);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+  ctx.font = "800 " + Math.round(44 * u) + "px Arial, sans-serif";
+  ctx.fillText("FAMILY EMERGENCY PLAN", M, 0.52 * ppi);
+  ctx.font = "700 " + Math.round(38 * u) + "px Arial, sans-serif";
+  const pn = fitFont(ctx, plan.name || "Our Emergency Plan", Math.round(38 * u), W - M * 2, "700", "Arial, sans-serif");
+  ctx.font = "700 " + pn + "px Arial, sans-serif";
+  ctx.fillText(plan.name || "Our Emergency Plan", M, 0.92 * ppi);
+  let y = 1.42 * ppi;
+  const sect = (title, body, hIn, base) => {
+    label(ctx, title, M, y, Math.round(30 * u)); y += 0.14 * ppi;
+    overflow = fitBlock(ctx, body, M, y, W - M * 2, hIn * ppi, Math.round(base * u), Math.round(22 * u), 1.32, "400", "Arial, sans-serif", DARK) || overflow;
+    y += hIn * ppi + 0.24 * ppi;
+    ctx.strokeStyle = "#e3c7c2"; ctx.lineWidth = Math.max(1, 2 * u);
+    ctx.beginPath(); ctx.moveTo(M, y - 0.13 * ppi); ctx.lineTo(W - M, y - 0.13 * ppi); ctx.stroke();
+  };
+  const membersBody = plan.members.filter(m => m.name || m.phone || m.medical)
+    .map(m => m.name + (m.phone ? " — " + m.phone : "") + (m.medical ? "\n   Medical: " + m.medical : "")).join("\n") || "—";
+  sect("Household members", membersBody, 2.05, 33);
+  const contactsBody = plan.contacts.filter(c => c.name || c.phone)
+    .map(c => c.name + (c.phone ? " — " + c.phone : "") + (c.relation ? " (" + c.relation + ")" : "")).join("\n") || "—";
+  sect("Emergency contacts", contactsBody, 1.05, 33);
+  sect("Out-of-area check-in", (plan.ooaName || "—") + (plan.ooaPhone ? " — " + plan.ooaPhone : "") +
+    "\nWhen local lines are jammed, everyone checks in with this person.", 0.95, 33);
+  sect("Meeting places", "Near home: " + (plan.meetNear || "—") + "\nAway from the neighborhood: " + (plan.meetAway || "—"), 1.0, 33);
+  sect("Pets", plan.pets || "None.", 0.65, 33);
+  sect("Household notes", plan.notes || "—", 1.0, 31);
+  ctx.font = "600 " + Math.round(24 * u) + "px Arial, sans-serif"; ctx.fillStyle = GREY;
+  ctx.fillText("Made with PlanForge. Review this plan every six months — numbers and people change.", M, H - 0.45 * ppi);
+  ctx.textAlign = "left";
+  return { cv, overflow };
+}
+
+/* ---------- toast / results ---------- */
+let toastT = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400);
+}
+window.__onForgeResult = function(action, ok){
+  if (action === "save") toast(ok ? "Saved to your device" : "Save failed");
+  if (action === "pdf") toast(ok ? "PDF saved to Downloads" : "PDF save failed");
+  if (action === "print") toast(ok ? "Sent to printer" : "No printer available");
+};
+window.__onReviewResult = function(){};
+
+/* ---------- navigation ---------- */
+const stack = ["collection"];
+let currentView = "collection";
+function setSub(){ try { window.AndroidBridge && AndroidBridge.setSubScreen(stack.length > 1); } catch(e){} }
+function show(name, push){
+  if (push !== false && name !== currentView) stack.push(name);
+  currentView = name;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+  document.getElementById("view-" + name).classList.add("on");
+  window.scrollTo(0, 0); setSub(); hdr();
+}
+function hdr(){
+  const n = loadPlans().length;
+  document.getElementById("hdrCount").textContent = n + (n === 1 ? " plan" : " plans");
+}
+function goBack(){
+  if (stack.length > 1){ stack.pop(); show(stack[stack.length - 1], false); }
+}
+window.PRBack = goBack;
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", goBack));
+
+/* ---------- collection ---------- */
+function renderCollection(){
+  const plans = loadPlans();
+  const grid = document.getElementById("collGrid");
+  grid.innerHTML = "";
+  document.getElementById("collEmpty").style.display = plans.length ? "none" : "block";
+  plans.forEach(p => {
+    const el = document.createElement("div"); el.className = "thumb";
+    const { cv } = drawFridge(p, 60);
+    el.appendChild(cv);
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name || "Untitled plan";
+    const rl = document.createElement("div"); rl.className = "rl";
+    rl.textContent = p.members.filter(m => m.name).length + " members · " +
+      p.contacts.filter(c => c.name).length + " contacts";
+    el.appendChild(nm); el.appendChild(rl);
+    el.addEventListener("click", () => openPlan(p.id));
+    grid.appendChild(el);
+  });
+  hdr();
+}
+
+/* ---------- plan view ---------- */
+let viewingId = null, cardMember = 0, cardSide = "front";
+function openPlan(id){
+  viewingId = id; cardMember = 0; cardSide = "front";
+  const p = loadPlans().find(x => x.id === id);
+  if (!p) return;
+  document.getElementById("planName").textContent = p.name || "Untitled plan";
+  document.getElementById("planMeta").textContent =
+    p.members.filter(m => m.name).length + " members · " + p.contacts.filter(c => c.name).length + " emergency contacts";
+  const fctx = document.getElementById("fridgeCv").getContext("2d");
+  const { cv } = drawFridge(p, 150);
+  document.getElementById("fridgeCv").width = cv.width;
+  document.getElementById("fridgeCv").height = cv.height;
+  fctx.drawImage(cv, 0, 0);
+  renderMemberChips(p);
+  paintCard(p);
+  show("plan");
+}
+function renderMemberChips(p){
+  const wrap = document.getElementById("memberChips");
+  wrap.innerHTML = "";
+  p.members.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (i === cardMember ? " sel" : "");
+    b.textContent = m.name || ("Member " + (i + 1));
+    b.addEventListener("click", () => { cardMember = i; renderMemberChips(p); paintCard(p); });
+    wrap.appendChild(b);
+  });
+}
+function paintCard(p){
+  const m = p.members[Math.min(cardMember, p.members.length - 1)] || blankMember();
+  const { cv } = drawCard(p, m, cardSide);
+  const el = document.getElementById("cardCv");
+  const ctx = el.getContext("2d");
+  ctx.clearRect(0, 0, el.width, el.height);
+  ctx.drawImage(cv, 0, 0, el.width, el.height);
+  document.getElementById("btnCardSide").textContent = cardSide === "front" ? "See Card Back" : "See Card Front";
+}
+document.getElementById("btnCardSide").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  cardSide = cardSide === "front" ? "back" : "front";
+  paintCard(p);
+});
+function curPlan(){ return loadPlans().find(x => x.id === viewingId) || null; }
+function b64Of(cv){ return cv.toDataURL("image/png").split(",")[1]; }
+function slugName(s){ return (s || "plan").replace(/[^\w\- ]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "plan"; }
+function dlFallback(cv, name){
+  const a = document.createElement("a");
+  a.href = cv.toDataURL("image/png"); a.download = name; a.click();
+}
+document.getElementById("btnFridgePdf").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  const { cv } = drawFridge(p, 300);
+  const name = "planforge-" + slugName(p.name) + "-fridge.pdf";
+  if (window.ForgeBridge && ForgeBridge.savePdfExact) ForgeBridge.savePdfExact(b64Of(cv), name, 8.5, 11);
+  else if (window.ForgeBridge) ForgeBridge.savePdf(b64Of(cv), name);
+  else dlFallback(cv, name.replace(".pdf", ".png"));
+});
+document.getElementById("btnCardPdf").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  const pages = [];
+  p.members.forEach(m => { pages.push(b64Of(drawCard(p, m, "front").cv)); pages.push(b64Of(drawCard(p, m, "back").cv)); });
+  const name = "planforge-" + slugName(p.name) + "-cards.pdf";
+  if (window.ForgeBridge && ForgeBridge.savePdfMulti) ForgeBridge.savePdfMulti(JSON.stringify(pages), name, CARD_W_IN, CARD_H_IN);
+  else dlFallback(drawCard(p, p.members[0], "front").cv, name.replace(".pdf", ".png"));
+  toast("Card set: " + pages.length + " pages (front + back per member)");
+});
+document.getElementById("btnCardPng").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  const m = p.members[Math.min(cardMember, p.members.length - 1)] || blankMember();
+  const { cv } = drawCard(p, m, cardSide);
+  const name = "planforge-card-" + slugName(m.name) + "-" + cardSide + ".png";
+  if (window.ForgeBridge) ForgeBridge.savePng(b64Of(cv), name);
+  else dlFallback(cv, name);
+});
+document.getElementById("btnFridgePng").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  const { cv } = drawFridge(p, 200);
+  const name = "planforge-" + slugName(p.name) + "-fridge.png";
+  if (window.ForgeBridge) ForgeBridge.savePng(b64Of(cv), name);
+  else dlFallback(cv, name);
+});
+document.getElementById("btnShare").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  const { cv } = drawFridge(p, 200);
+  const name = "planforge-" + slugName(p.name) + "-fridge.png";
+  if (window.ForgeBridge) ForgeBridge.sharePng(b64Of(cv), name, "Our family emergency plan — made with PlanForge");
+  else dlFallback(cv, name);
+});
+document.getElementById("btnEdit").addEventListener("click", () => { const p = curPlan(); if (p) openEditor(p, "plan"); });
+document.getElementById("btnDup").addEventListener("click", () => {
+  const all = loadPlans(); const p = curPlan(); if (!p) return;
+  const copy = JSON.parse(JSON.stringify(p)); copy.id = uid(); copy.name = (copy.name || "Plan") + " Copy";
+  all.push(copy);
+  if (savePlans(all)){ toast("Duplicated"); openPlan(copy.id); }
+});
+document.getElementById("btnDel").addEventListener("click", () => {
+  const p = curPlan(); if (!p) return;
+  if (!confirm("Delete “" + (p.name || "this plan") + "”? This cannot be undone.")) return;
+  savePlans(loadPlans().filter(x => x.id !== p.id));
+  toast("Deleted"); goBack(); renderCollection();
+});
+
+/* ---------- editor ---------- */
+let draft = null, draftReturn = "collection";
+function openEditor(plan, ret){
+  draft = JSON.parse(JSON.stringify(plan || blankPlan()));
+  if (!draft.members.length) draft.members = [blankMember()];
+  if (!draft.contacts.length) draft.contacts = [blankContact()];
+  draftReturn = ret || "collection";
+  document.getElementById("edBack").textContent = ret === "plan" ? "‹ Plan" : "‹ Plans";
+  syncEditorForm();
+  show("editor");
+}
+function rowCard(title, onRemove){
+  const wrap = document.createElement("div"); wrap.className = "rowcard";
+  const head = document.createElement("div"); head.className = "rowhead";
+  const b = document.createElement("b"); b.textContent = title;
+  head.appendChild(b);
+  if (onRemove){
+    const rm = document.createElement("button"); rm.className = "rm"; rm.textContent = "Remove";
+    rm.addEventListener("click", onRemove);
+    head.appendChild(rm);
+  }
+  wrap.appendChild(head);
+  return wrap;
+}
+function fieldEl(labelText, value, max, onInput, type){
+  const f = document.createElement("div"); f.className = "field";
+  const l = document.createElement("label"); l.textContent = labelText;
+  const i = document.createElement(type === "area" ? "textarea" : "input");
+  if (type !== "area") i.type = type || "text";
+  i.maxLength = max; i.value = value || "";
+  i.addEventListener("input", () => onInput(i.value));
+  f.appendChild(l); f.appendChild(i);
+  return f;
+}
+function renderRows(){
+  const mw = document.getElementById("memberRows");
+  mw.innerHTML = "";
+  draft.members.forEach((m, i) => {
+    const card = rowCard("Member " + (i + 1), draft.members.length > 1 ? () => { draft.members.splice(i, 1); renderRows(); } : null);
+    card.appendChild(fieldEl("Name", m.name, 48, v => m.name = v));
+    card.appendChild(fieldEl("Phone", m.phone, 20, v => m.phone = v, "tel"));
+    card.appendChild(fieldEl("Medical notes (allergies, meds, conditions)", m.medical, 200, v => m.medical = v, "area"));
+    mw.appendChild(card);
+  });
+  const cw = document.getElementById("contactRows");
+  cw.innerHTML = "";
+  draft.contacts.forEach((c, i) => {
+    const card = rowCard("Contact " + (i + 1), draft.contacts.length > 1 ? () => { draft.contacts.splice(i, 1); renderRows(); } : null);
+    card.appendChild(fieldEl("Name", c.name, 40, v => c.name = v));
+    card.appendChild(fieldEl("Phone", c.phone, 20, v => c.phone = v, "tel"));
+    card.appendChild(fieldEl("Relation", c.relation, 24, v => c.relation = v));
+    cw.appendChild(card);
+  });
+}
+const SIMPLE = [["fPlanName","name"],["fOoaName","ooaName"],["fOoaPhone","ooaPhone"],
+  ["fMeetNear","meetNear"],["fMeetAway","meetAway"],["fPets","pets"],["fNotes","notes"]];
+function syncEditorForm(){
+  SIMPLE.forEach(([id, key]) => { document.getElementById(id).value = draft[key] || ""; });
+  renderRows();
+}
+SIMPLE.forEach(([id, key]) => {
+  document.getElementById(id).addEventListener("input", e => { draft[key] = e.target.value; });
+});
+document.getElementById("btnAddMember").addEventListener("click", () => {
+  if (draft.members.length >= 8){ toast("Up to 8 members per plan"); return; }
+  draft.members.push(blankMember()); renderRows();
+});
+document.getElementById("btnAddContact").addEventListener("click", () => {
+  if (draft.contacts.length >= 8){ toast("Up to 8 contacts per plan"); return; }
+  draft.contacts.push(blankContact()); renderRows();
+});
+document.getElementById("btnSave").addEventListener("click", () => {
+  if (!draft.name.trim()){ toast("Give the plan a name first"); document.getElementById("fPlanName").focus(); return; }
+  if (!draft.members.some(m => m.name.trim())){ toast("Add at least one member's name"); return; }
+  const all = loadPlans();
+  const i = all.findIndex(x => x.id === draft.id);
+  if (i >= 0) all[i] = draft; else all.push(draft);
+  if (!savePlans(all)) return;
+  toast("Plan saved");
+  XP.success(); /* fleet review gate: core action = a plan saved */
+  const id = draft.id;
+  goBack();
+  if (draftReturn === "plan"){ openPlan(id); } else { renderCollection(); }
+});
+document.getElementById("btnNew").addEventListener("click", () => openEditor(null, "collection"));
+
+/* ---------- fleet review gate (canonical) ---------- */
+const XP_SEEN = "planforge_xp_sessions", XP_LAST = "planforge_xp_last", XP_SHOWN = "planforge_xp_shown", XP_COUNT = "planforge_xp_count";
+const XP = {
+  sessions: 0,
+  init() {
+    try { this.sessions = (parseInt(localStorage.getItem(XP_SEEN) || "0", 10) || 0) + 1; localStorage.setItem(XP_SEEN, String(this.sessions)); }
+    catch (e) { this.sessions = 2; }
+  },
+  eligible() {
+    if (window.__curView === "pro") return false;
+    try {
+      if ((parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0) < 3) return false;
+      if ((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) >= 2) return false;
+      const last = parseInt(localStorage.getItem(XP_LAST) || "0", 10) || 0;
+      if (last && Date.now() - last < 30 * 24 * 3600 * 1000) return false;
+    } catch (e) { return false; }
+    return true;
+  },
+  success() {
+    try { localStorage.setItem(XP_COUNT, String((parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0) + 1)); } catch (e) {}
+    if (!this.eligible()) return;
+    if (!(window.ReviewBridge && ReviewBridge.requestReview)) return;
+    try {
+      localStorage.setItem(XP_LAST, String(Date.now()));
+      localStorage.setItem(XP_SHOWN, String((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) + 1));
+    } catch (e) {}
+    try { ReviewBridge.requestReview(); } catch (e) {}
+  }
+};
+XP.init();
+
+/* ---------- init ---------- */
+seedIfNeeded();
+renderCollection();
+show("collection", false);
+
+/* test hooks (used by the QC harness only) */
+window.__forge = {
+  plans: () => loadPlans(),
+  view: () => currentView,
+  openEditorNew: () => openEditor(null, "collection"),
+  openPlanByIndex: i => { const p = loadPlans()[i]; if (p) openPlan(p.id); },
+  setDraft: patch => { Object.assign(draft, patch); syncEditorForm(); },
+  draftNow: () => draft,
+  saveDraft: () => document.getElementById("btnSave").click(),
+  cardInfo: (plan, mi, side) => { const r = drawCard(plan, plan.members[mi], side); return { w: r.cv.width, h: r.cv.height, overflow: r.overflow }; },
+  fridgeInfo: plan => { const r = drawFridge(plan, 150); return { w: r.cv.width, h: r.cv.height, overflow: r.overflow }; },
+  cardPages: plan => plan.members.length * 2,
+  xpCount: () => parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0
+};
+</script>
+</body>
+</html>
