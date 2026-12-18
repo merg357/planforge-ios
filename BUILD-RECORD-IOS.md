@@ -11,6 +11,7 @@
 - **Icons:** launch icon from the Play master; Alt1 challenger; Alt2 symbol
   on the app's dark canvas.
 - **CI:** `.github/workflows/ios.yml` — compile-proof mode on push
-  (unsigned archive, no secrets). Result recorded below after the run.
+  (unsigned archive, no secrets). **Run 50362484547 — completed /
+  SUCCESS** (GitHub Actions API read-back 2026-12-18).
 - **ASC state:** not submitted. Submission stays gated on the standing ASC
   web-declarations pass (App Privacy etc.) with the rest of the port queue.
